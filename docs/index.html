@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>投胎推演：AI推演你的一生</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+ background:linear-gradient(165deg,#171233,#0d2138 60%,#123);color:#f2ecff;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:27px;margin:8px 0 4px;text-align:center}
+.sub{text-align:center;opacity:.82;font-size:14px;line-height:1.65;margin-bottom:14px}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
+ border-radius:18px;padding:16px;margin:12px 0}
+button{font:inherit;border:0;border-radius:14px;padding:14px 16px;background:#ffd76a;color:#2a1c00;
+ font-weight:800;font-size:16px;cursor:pointer;width:100%}
+button:disabled{opacity:.38;cursor:not-allowed}
+button.ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+button.small{width:auto;padding:8px 12px;font-size:13px;border-radius:10px}
+input,textarea{font:inherit;width:100%;padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.35);
+ background:rgba(0,0,0,.35);color:#fff;font-size:16px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.drawbox{text-align:center;padding:10px 0}
+.big{font-size:34px;font-weight:900;line-height:1.35}
+.slot{font-size:21px;font-weight:800;min-height:34px;color:#ffe9a8}
+.odds{font-size:13px;opacity:.8;line-height:1.8;text-align:left}
+.talents{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.talent{background:rgba(0,0,0,.28);border-radius:12px;padding:10px;text-align:center}
+.talent b{font-size:23px;color:#ffd76a}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.stat{font-size:13px}
+.bar{height:9px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#7ee2a8,#ffd76a);border-radius:99px}
+.delta{font-weight:800}.up{color:#7ee2a8}.down{color:#ff9a9a}
+.timeline{display:flex;overflow-x:auto;gap:0;padding:14px 4px 8px;scrollbar-width:thin}
+.tnode{flex:0 0 auto;width:64px;text-align:center;position:relative;cursor:pointer;background:none;color:#fff;padding:0;font-weight:400}
+.tnode:before{content:"";position:absolute;top:11px;left:-32px;right:32px;height:3px;background:rgba(255,255,255,.3)}
+.tnode:first-child:before{display:none}
+.tnode .dot{width:24px;height:24px;border-radius:50%;background:#ffd76a;color:#2a1c00;font-size:11px;
+ font-weight:900;display:flex;align-items:center;justify-content:center;margin:0 auto;position:relative;z-index:1}
+.tnode.major .dot{background:#ff9d5c;width:30px;height:30px}
+.tnode .tl{font-size:11px;opacity:.85;margin-top:5px;line-height:1.35;word-break:break-all}
+.tree{text-align:center;overflow-x:auto;padding:6px 0}
+.trow{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.person{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.25);border-radius:14px;
+ padding:9px 12px;min-width:92px}
+.person.me{border-color:#ffd76a;background:rgba(255,215,106,.16)}
+.person .rel{font-size:11px;opacity:.75}
+.person .nm{font-weight:900;font-size:16px}
+.connector{width:2px;height:22px;background:rgba(255,255,255,.4);margin:2px auto}
+.story{font-size:16.5px;line-height:1.85;white-space:pre-wrap}
+.etitle{font-size:21px;font-weight:900;color:#ffe9a8;margin-bottom:8px;line-height:1.45}
+.choice{display:block;width:100%;text-align:left;margin:9px 0;background:rgba(255,255,255,.1);
+ color:#fff;border:1px solid rgba(255,255,255,.3);font-weight:700;line-height:1.55}
+.choice:active{background:rgba(255,215,106,.35)}
+.loading{text-align:center;padding:38px 8px;font-size:16px;line-height:1.8}
+.wheel{font-size:54px;display:inline-block;animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err{background:rgba(255,120,120,.16);border:1px solid rgba(255,150,150,.6);border-radius:14px;
+ padding:14px;line-height:1.75;font-size:15px}
+.badge{display:inline-block;background:rgba(255,215,106,.2);border:1px solid #ffd76a;color:#ffe9a8;
+ border-radius:99px;padding:4px 11px;margin:3px;font-size:13px;font-weight:700}
+.merit{font-size:30px;font-weight:900;color:#ffd76a;text-align:center}
+.shopitem{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.25);border-radius:14px;padding:12px;margin:9px 0}
+.shopitem .grow{flex:1;line-height:1.55;font-size:14px}
+.shopitem button{width:auto;white-space:nowrap}
+.foot{font-size:12.5px;opacity:.68;line-height:1.75;text-align:center;margin-top:16px}
+h2{font-size:18px;margin:4px 0 10px}
+.mut{opacity:.78;font-size:13.5px;line-height:1.7}
+.epitaph{font-size:19px;line-height:1.9;text-align:center;color:#ffe9a8;font-weight:700}
+.dreamcard{background:linear-gradient(160deg,rgba(140,110,255,.22),rgba(255,215,106,.12));
+ border:1px solid rgba(200,180,255,.55);border-radius:18px;padding:16px;margin:12px 0}
+.dreamtext{font-size:18px;line-height:1.85;color:#f4efff}
+.dreamtype{display:flex;gap:9px;margin:10px 0}
+.dreamtype button{flex:1;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.dreamtype button.on{background:#ffd76a;color:#2a1c00;border-color:#ffd76a}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+"use strict";
+var SAVE_KEY="toutai-tuiyan-v1";
+var S=null, loading=false, errorMsg="", drawAnim=null, selNode=-1;
+/* 託夢夢池（聯機調味，非主玩法）：Supabase Edge Function toutai */
+var DREAM_API="https://ensrvkbsstteilwztzoz.supabase.co/functions/v1/toutai";
+var DREAM_TYPES={bless:"🌸 祝福",curse:"🌑 詛咒",warn:"⚠️ 遺言警告"};
+var dreamPoolSize=null; /* null=還沒查到；查到後顯示夢池現況，空池就誠實說空 */
+
+/* ================= 資料表 ================= */
+var ERAS=[
+ {name:"唐朝",emoji:"🏮",places:["長安","洛陽","揚州","成都","敦煌"]},
+ {name:"宋朝",emoji:"🍵",places:["汴京","臨安","蘇州","泉州","成都"]},
+ {name:"明朝",emoji:"🏯",places:["北京","南京","蘇州","廣州","西安"]},
+ {name:"清朝",emoji:"🪭",places:["京城","揚州","廣州","成都","蘇州"]},
+ {name:"民國",emoji:"🎩",places:["上海","北平","天津","廣州","南京"]},
+ {name:"現代都市",emoji:"🏙️",places:["台北","高雄","台中","新北","台南"]},
+ {name:"修仙世界",emoji:"☁️",places:["青雲山下","靈溪鎮","天劍城","藥王谷","蓬萊港"]},
+ {name:"江湖武俠",emoji:"⚔️",places:["洛陽","襄陽","大理","姑蘇","塞外小鎮"]},
+ {name:"星際殖民",emoji:"🚀",places:["火星穹頂城","月球基地","太空站","新地球殖民地","木衛二冰城"]},
+ {name:"末日廢土",emoji:"☢️",places:["避難所","廢墟營地","拾荒者鎮","地下城","綠洲聚落"]}
+];
+/* 家庭等級：名稱、基礎機率%、起始財富、名望 */
+var FAMILIES=[
+ {name:"貧農之家",w:26,wealth:8,fame:2,desc:"三餐勉強溫飽，靠雙手翻身"},
+ {name:"普通人家",w:30,wealth:22,fame:8,desc:"平平淡淡，小康安穩"},
+ {name:"商賈之家",w:16,wealth:48,fame:18,desc:"家裡做生意，耳濡目染"},
+ {name:"書香門第",w:12,wealth:32,fame:30,desc:"世代讀書，家學淵源"},
+ {name:"武將世家",w:8,wealth:36,fame:32,desc:"將門虎子，刀馬嫻熟"},
+ {name:"豪門大族",w:5,wealth:68,fame:48,desc:"家大業大，僕從如雲"},
+ {name:"皇族宗室",w:3,wealth:85,fame:75,desc:"含著金湯匙出生，天潢貴胄"}
+];
+var STAT_DEFS=[
+ ["health","❤️ 健康"],["wealth","💰 財富"],["fame","🌟 名望"],
+ ["happy","😊 幸福"],["wisdom","📚 智慧"],["might","💪 武力"]
+];
+var UPGRADES=[
+ {id:"familyLuck",name:"🍀 家世運勢",base:30,desc:"投胎抽到好家庭的機率提升（每級把低階家庭權重往高階挪）"},
+ {id:"talent",name:"✨ 天賦異稟",base:40,desc:"下一世四項天賦各 +6（每級）"},
+ {id:"redraw",name:"🎲 命運重抽",base:25,desc:"投胎重抽次數 +2（每級）"},
+ {id:"lifespan",name:"🐢 長壽命格",base:50,desc:"壽命上限 +8 年（每級）"}
+];
+function upgradeCost(u){var lv=(S.meta.upgrades[u.id]||0);return Math.round(u.base*Math.pow(1.7,lv));}
+
+function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){
+ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+function load(){try{var r=localStorage.getItem(SAVE_KEY);if(r)S=JSON.parse(r);}catch(e){}}
+function freshMeta(){return {merit:0,upgrades:{},pastLives:[],totalLives:0,deviceId:"",seenDreamIds:[]};}
+function ensureShape(){
+ if(!S||typeof S!=="object")S={};
+ if(!S.meta)S.meta=freshMeta();
+ if(!S.meta.upgrades)S.meta.upgrades={};
+ if(!Array.isArray(S.meta.pastLives))S.meta.pastLives=[];
+ /* 舊存檔遷移：託夢欄位補齊，不丟進度 */
+ if(!S.meta.deviceId)S.meta.deviceId="dev_"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+ if(!Array.isArray(S.meta.seenDreamIds))S.meta.seenDreamIds=[];
+ if(S.life&&S.life.dream===undefined)S.life.dream=null;
+ if(S.life&&S.life.dreamChecked===undefined)S.life.dreamChecked=false;
+ if(S.life&&S.life.dreamSent===undefined)S.life.dreamSent=false;
+ if(S.screen===undefined)S.screen=S.life?"play":"home";
+ if(S.life&&!Array.isArray(S.life.timeline))S.life.timeline=[];
+ if(S.life&&!Array.isArray(S.life.people))S.life.people=[];
+}
+
+/* ================= 投胎抽籤 ================= */
+function familyWeights(){
+ var luck=S.meta.upgrades.familyLuck||0;
+ return FAMILIES.map(function(f,i){
+   var w=f.w;
+   if(luck>0){ w = f.w + luck*(i-2)*2.2; } /* 低階變少、高階變多 */
+   return Math.max(0.6,w);
+ });
+}
+function drawLife(){
+ var era=ERAS[ri(0,ERAS.length-1)];
+ var ws=familyWeights(),tot=ws.reduce(function(a,b){return a+b;},0),r=Math.random()*tot,fi=0;
+ for(var i=0;i<ws.length;i++){r-=ws[i];if(r<=0){fi=i;break;}}
+ var fam=FAMILIES[fi];
+ var tb=(S.meta.upgrades.talent||0)*6;
+ function tal(){return clamp(Math.round(18+Math.pow(Math.random(),0.8)*72)+tb,1,100);}
+ var lifeCap=ri(72,96)+(S.meta.upgrades.lifespan||0)*8;
+ return {era:era.name,eraEmoji:era.emoji,place:era.places[ri(0,era.places.length-1)],
+  family:fam.name,familyDesc:fam.desc,familyWealth:fam.wealth,familyFame:fam.fame,
+  talents:{wisdom:tal(),might:tal(),charm:tal(),luck:tal()},lifespanCap:lifeCap};
+}
+function maxRedraws(){return 3+(S.meta.upgrades.redraw||0)*2;}
+function startDraw(){
+ S.draw=drawLife();S.redrawsLeft=maxRedraws();S.screen="draw";errorMsg="";save();render();
+ animateDraw();
+}
+function animateDraw(){
+ var frames=["🏮 唐朝？","🚀 星際殖民？","☁️ 修仙世界？","🏙️ 現代都市？","⚔️ 江湖武俠？","☢️ 末日廢土？"];
+ var i=0,el;
+ if(drawAnim)clearInterval(drawAnim);
+ drawAnim=setInterval(function(){
+   el=document.getElementById("slotEra");
+   if(!el||i>=frames.length){clearInterval(drawAnim);drawAnim=null;render();return;}
+   el.textContent=frames[i++%frames.length];
+ },110);
+ setTimeout(function(){if(drawAnim){clearInterval(drawAnim);drawAnim=null;render();}},900);
+}
+function redraw(){
+ if(S.redrawsLeft<=0)return;
+ S.redrawsLeft--;S.draw=drawLife();save();render();animateDraw();
+}
+function beginLife(){
+ var inp=document.getElementById("nameInput");
+ var name=inp?inp.value.trim():"";
+ if(!name){errorMsg="先幫這一世的自己取個名字，空白不能開始。";render();return;}
+ if(!S.draw)return;
+ var d=S.draw;
+ S.life={name:name,era:d.era,eraEmoji:d.eraEmoji,place:d.place,family:d.family,
+  talents:d.talents,lifespanCap:d.lifespanCap,age:0,alive:true,
+  stats:{health:82,wealth:d.familyWealth,fame:d.familyFame,happy:60,
+         wisdom:clamp(Math.round(d.talents.wisdom*0.6),5,100),
+         might:clamp(Math.round(d.talents.might*0.6),5,100)},
+  people:[{rel:"父親",name:"（尚未登場）"},{rel:"母親",name:"（尚未登場）"}],
+  timeline:[],achievements:[],children:0,spouse:"",
+  pastLife:S.meta.pastLives.length?S.meta.pastLives[S.meta.pastLives.length-1]:null,
+  lifeNo:S.meta.totalLives+1,current:null,lastResult:null,pendingChild:false,dead:null,
+  dream:null,dreamChecked:false,dreamSent:false};
+ S.screen="play";errorMsg="";selNode=-1;save();render();
+ var birthAction="你剛剛出生在"+d.era+"的"+d.place+"，家庭是"+d.family+"。請生成出生這一年的事件，父母要正式登場並給他們名字。";
+ /* 出生先抽一則別人的託夢（抽不到/夢池空/後端失敗都不擋出生），再開始 AI 推演 */
+ fetchDream().then(function(){aiTurn(birthAction);});
+}
+/* ================= 託夢夢池（聯機調味） ================= */
+function dreamFetch(path,body){
+ var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+ var timer=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
+ return fetch(DREAM_API+path,{method:body?"POST":"GET",
+  headers:{"Content-Type":"application/json"},
+  signal:ctrl?ctrl.signal:undefined,
+  body:body?JSON.stringify(body):undefined
+ }).then(function(r){
+  if(timer)clearTimeout(timer);
+  return r.json().then(function(j){
+    if(!r.ok)throw new Error((j&&j.error)||("夢池回應 "+r.status));
+    return j;
+  });
+ });
+}
+function fetchDream(){
+ var L=S.life;if(!L||L.dreamChecked)return Promise.resolve();
+ L.dreamChecked=true;
+ return dreamFetch("/random",{deviceId:S.meta.deviceId,seenIds:S.meta.seenDreamIds})
+ .then(function(j){
+   dreamPoolSize=j.poolSize;
+   if(j.dream){
+     L.dream=j.dream;
+     if(S.meta.seenDreamIds.indexOf(j.dream.id)<0)S.meta.seenDreamIds.push(j.dream.id);
+     /* 引擎小幅影響：一夢不毀一生 */
+     if(j.dream.type==="bless")L.stats.happy=clamp(L.stats.happy+3,0,100);
+     else if(j.dream.type==="curse")L.stats.happy=clamp(L.stats.happy-3,0,100);
+     else if(j.dream.type==="warn")L.stats.wisdom=clamp(L.stats.wisdom+2,0,100);
+   }
+   save();
+ }).catch(function(){ /* 夢池連不上就當沒夢，不擋遊戲 */ save(); });
+}
+function refreshPoolSize(){
+ dreamFetch("/pool").then(function(j){
+   dreamPoolSize=j.poolSize;
+   var el=document.getElementById("dreamPoolInfo");
+   if(el)el.textContent=dreamPoolText(); /* 只更新這一小塊，不重繪洗掉輸入 */
+ }).catch(function(){});
+}
+function dreamPoolText(){
+ if(dreamPoolSize===null)return "🌙 託夢夢池：逝世時可留一句話給下一個投胎的人，出生時也可能收到別人的託夢。";
+ if(dreamPoolSize===0)return "🌙 夢池還空著，你留下的會是第一則。";
+ return "🌙 夢池裡已有 "+dreamPoolSize+" 則託夢，出生時隨機抽一則落到你身上。";
+}
+function likeDream(){
+ var L=S.life;if(!L||!L.dream||L.dream.liked)return;
+ L.dream.liked=true;save();render();
+ dreamFetch("/like",{deviceId:S.meta.deviceId,id:L.dream.id}).then(function(j){
+   L.dream.likes=j.likes;save();render();
+ }).catch(function(){L.dream.liked=false;save();render();});
+}
+function pickDreamType(t){
+ var ta=document.getElementById("dreamText");
+ S.dreamDraft=S.dreamDraft||{type:"bless",text:"",sign:true};
+ if(ta)S.dreamDraft.text=ta.value; /* 切類型不洗掉已打的字 */
+ S.dreamDraft.type=t;save();render();
+}
+function toggleDreamSign(){
+ var ta=document.getElementById("dreamText");
+ S.dreamDraft=S.dreamDraft||{type:"bless",text:"",sign:true};
+ if(ta)S.dreamDraft.text=ta.value;
+ S.dreamDraft.sign=!S.dreamDraft.sign;save();render();
+}
+function submitDream(){
+ var L=S.life;if(!L||L.dreamSent||loading)return;
+ var ta=document.getElementById("dreamText");
+ var draft=S.dreamDraft||{type:"bless",text:"",sign:true};
+ var text=(ta?ta.value:draft.text).replace(/\s+/g," ").trim();
+ if(!text){errorMsg="託夢內容是空白的。想留就打一句話，不想留直接轉世跳過。";render();return;}
+ if(text.length>60){errorMsg="託夢最多 60 字，現在 "+text.length+" 字。";render();return;}
+ draft.text=text;S.dreamDraft=draft;
+ loading=true;errorMsg="";save();render();
+ dreamFetch("/submit",{deviceId:S.meta.deviceId,type:draft.type,content:text,
+   sign:draft.sign?L.name:"",era:draft.sign?L.era:""})
+ .then(function(j){
+   loading=false;L.dreamSent=true;dreamPoolSize=j.poolSize;
+   S.dreamDraft=null;save();render();
+ }).catch(function(e){
+   loading=false;
+   errorMsg="託夢送出失敗（"+(e&&e.message?e.message:e)+"）。不影響轉世，可以改一改再送，或直接跳過。";
+   save();render();
+ });
+}
+/* ================= 真 AI 推演（jarvisclaw auto/free，失敗重試、無本地代班） ================= */
+function callAI(prompt){
+ var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+ var timer=ctrl?setTimeout(function(){ctrl.abort();},75000):null;
+ return fetch("https://api.jarvisclaw.ai/v1/chat/completions",{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  signal:ctrl?ctrl.signal:undefined,
+  body:JSON.stringify({model:"auto/free",temperature:1.0,max_tokens:1100,
+   messages:[{role:"system",content:"你是一台人生推演引擎，推演一個人的一生。永遠用繁體中文，故事有畫面感、有伏筆、人物前後一致。只輸出 JSON，不要任何其他文字、不要 markdown。"},
+             {role:"user",content:prompt}]})
+ }).then(function(r){
+  if(timer)clearTimeout(timer);
+  if(!r.ok)throw new Error("AI 接口回應 "+r.status+(r.status===429?"（免費額度限流，稍等再試）":""));
+  return r.json();
+ }).then(function(j){
+  var t=j&&j.choices&&j.choices[0]&&j.choices[0].message?j.choices[0].message.content:"";
+  if(!t)throw new Error("AI 沒有回傳內容");
+  return t;
+ });
+}
+function stripDebris(s){
+ s=String(s||"");
+ s=s.replace(/```[a-z]*/g,"");
+ var cut=s.search(/\{\s*"(title|story|choices|effects|result)/);
+ if(cut>0)s=s.slice(0,cut);
+ s=s.replace(/"(choices|effects|newPeople)"\s*:[\s\S]*$/,"");
+ return s.replace(/\s+/g," ").trim();
+}
+function salvage(text){
+ /* JSON 壞掉時逐欄位撈回原文 */
+ function grab(key){
+   var m=text.match(new RegExp('"'+key+'"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"'));
+   return m?m[1].replace(/\\n/g,"\n").replace(/\\"/g,'"'):"";
+ }
+ var choices=[],cm=text.match(/"choices"\s*:\s*\[([\s\S]*?)\]/);
+ if(cm){var re=/"((?:[^"\\]|\\.)*)"/g,m;while((m=re.exec(cm[1]))&&choices.length<4)choices.push(m[1]);}
+ return {title:grab("title"),story:grab("story"),resultTitle:grab("resultTitle"),
+  resultStory:grab("resultStory"),choices:choices,epitaph:grab("epitaph"),summary:grab("summary")};
+}
+function parseAI(text){
+ var t=String(text).replace(/```json|```/g,"").trim();
+ var a=t.indexOf("{"),b=t.lastIndexOf("}");
+ var d=null;
+ if(a>=0&&b>a){
+   var cand=t.slice(a,b+1).replace(/,\s*([}\]])/g,"$1");
+   try{d=JSON.parse(cand);}catch(e){
+     try{d=JSON.parse(cand.replace(/'/g,'"'));}catch(e2){d=null;}
+   }
+ }
+ if(!d)d=salvage(t);
+ if(!d||(!d.story&&!d.resultStory&&!d.epitaph))throw new Error("AI 回傳格式不完整");
+ return d;
+}
+function cleanEffects(e){
+ var out={};
+ STAT_DEFS.forEach(function(sd){
+   var v=e&&typeof e==="object"?Number(e[sd[0]]):0;
+   if(!isFinite(v))v=0;
+   out[sd[0]]=clamp(Math.round(v),sd[0]==="health"?-22:-16,16);
+ });
+ return out;
+}
+function stageOf(age){
+ if(age<3)return "嬰兒期";if(age<7)return "幼兒期";if(age<13)return "童年";
+ if(age<18)return "少年";if(age<30)return "青年";if(age<50)return "壯年";
+ if(age<65)return "中年";return "老年";
+}
+function lifePrompt(action){
+ var L=S.life;
+ var hist=L.timeline.slice(-6).map(function(h){
+   return h.age+"歲《"+h.title+"》"+(h.choice?"（選了："+h.choice+"）":"");
+ }).join("；");
+ var people=L.people.map(function(p){return p.rel+"："+p.name;}).join("、");
+ var past=L.pastLife?("他帶著前世記憶轉世：前世是"+L.pastLife.era+"的「"+L.pastLife.name+"」，活到"+L.pastLife.age+"歲，"+(L.pastLife.summary||"")+"。這一世偶爾讓他想起前世的人事物，產生呼應。"):"";
+ var dream=L.dream?("他出生時收到一則別人的託夢（"+(DREAM_TYPES[L.dream.type]||"託夢")+
+   (L.dream.sign?"，來自"+(L.dream.era?L.dream.era+"的":"")+"「"+L.dream.sign+"」":"，匿名")+
+   "）：「"+L.dream.content+"」。請在之後的事件裡偶爾呼應這則夢：祝福帶來小小的好運、"+
+   "詛咒帶來小小的陰影或應驗的徵兆、遺言警告讓玩家有機會選擇避開。"+
+   "夢的影響只能小幅（effects 因夢增減不超過5），不能一夢毀掉他的一生。"):"";
+ return "主角名字叫「"+L.name+"」，這一世投胎在"+L.era+"的"+L.place+"，家庭："+L.family+"。"
+  +"天賦：智慧"+L.talents.wisdom+"、武力"+L.talents.might+"、魅力"+L.talents.charm+"、運氣"+L.talents.luck+"（0-100）。"
+  +"現在 "+L.age+" 歲（"+stageOf(L.age)+"），數值（0-100）：健康"+L.stats.health+"、財富"+L.stats.wealth
+  +"、名望"+L.stats.fame+"、幸福"+L.stats.happy+"、智慧"+L.stats.wisdom+"、武力"+L.stats.might+"。"
+  +"重要人物："+people+"。"+(L.spouse?"配偶是"+L.spouse+"。":"")+"已有子女 "+L.children+" 人。"
+  +(hist?"近幾年經歷："+hist+"。":"這是他出生的第一年。")+past+dream
+  +"\n玩家剛才的行動：「"+action+"」"
+  +"\n請推演：先寫這個行動在今年造成的結果（resultStory 2-4句，要有具體畫面，延續重要人物與伏筆，不要讓人物失憶或改名），"
+  +"給數值變化 effects（每項 -15 到 +15 的整數，普通選擇不要亂扣健康，作死或高風險才重扣）；"
+  +"若有新重要人物登場（父母/師父/配偶/仇人/貴人），放進 newPeople（rel 是關係、name 是名字）；"
+  +"若今年結婚，spouse 填配偶名字；若今年生了孩子，childBorn 填 true（孩子名字由玩家自己取，你不要取名）；"
+  +"若達成值得紀念的成就，achievement 填一句話，否則空字串。"
+  +"然後主角長大一歲，生成明年的事件 next：title 標題、story 2-4句、choices 恰好4個選擇（每個都具體、後果不同，符合年齡階段與朝代：讀書科舉/經商/從軍/修仙/結婚/創業/戰爭/瘟疫等依朝代自然出現；嬰幼兒的選擇要符合嬰幼兒能做的事）。"
+  +"\n只輸出這個 JSON：{\"resultTitle\":\"今年結果標題\",\"resultStory\":\"結果故事\",\"effects\":{\"health\":0,\"wealth\":0,\"fame\":0,\"happy\":0,\"wisdom\":0,\"might\":0},"
+  +"\"newPeople\":[{\"rel\":\"關係\",\"name\":\"名字\"}],\"spouse\":\"\",\"childBorn\":false,\"achievement\":\"\","
+  +"\"next\":{\"title\":\"明年事件標題\",\"story\":\"明年事件故事\",\"choices\":[\"選擇一\",\"選擇二\",\"選擇三\",\"選擇四\"]}}";
+}
+function applyTurn(d,action){
+ var L=S.life;
+ var eff=cleanEffects(d.effects);
+ /* 年齡老化：50歲後健康自然下滑，越老越快 */
+ if(L.age>=50)eff.health-=Math.min(6,Math.floor((L.age-50)/8)+1);
+ var deltas={};
+ STAT_DEFS.forEach(function(sd){
+   var k=sd[0],before=L.stats[k];
+   L.stats[k]=clamp(before+eff[k],0,100);
+   deltas[k]=L.stats[k]-before;
+ });
+ if(Array.isArray(d.newPeople)){
+   d.newPeople.slice(0,3).forEach(function(p){
+     if(!p||!p.rel||!p.name)return;
+     var rel=String(p.rel).slice(0,8),nm=String(p.name).slice(0,12);
+     var exist=L.people.filter(function(x){return x.rel===rel;})[0];
+     if(exist&&(exist.name.indexOf("尚未")>=0))exist.name=nm;
+     else if(!L.people.some(function(x){return x.name===nm;}))L.people.push({rel:rel,name:nm});
+   });
+ }
+ if(d.spouse&&!L.spouse){
+   L.spouse=String(d.spouse).slice(0,12);
+   if(!L.people.some(function(x){return x.rel==="配偶";}))L.people.push({rel:"配偶",name:L.spouse});
+ }
+ if(d.achievement)L.achievements.push(String(d.achievement).slice(0,30));
+ var title=stripDebris(d.resultTitle);
+ if(!title||title==="今年結果標題"||title==="結果標題")title=L.age+"歲這一年";
+ var story=stripDebris(d.resultStory);
+ L.timeline.push({age:L.age,title:title,story:story,choice:action,deltas:deltas});
+ L.lastResult={title:title,story:story,deltas:deltas};
+ L.age++;
+ if(d.childBorn===true&&L.age>=17)L.pendingChild=true;
+ /* 死亡判定：引擎說了算，AI 不能亂判死 */
+ var died=L.stats.health<=0||L.age>=L.lifespanCap;
+ if(died){L.alive=false;return "dead";}
+ var nx=d.next&&typeof d.next==="object"?d.next:{};
+ var choices=Array.isArray(nx.choices)?nx.choices.map(function(c){
+   return stripDebris(c).replace(/^選擇[一二三四1234]\s*[:：、.]\s*/,"").slice(0,60);}).filter(Boolean):[];
+ while(choices.length<4)choices.push(["安穩度日，陪伴家人","努力學習新本事","出門闖蕩見世面","好好休息養身體"][choices.length]);
+ var ntitle=stripDebris(nx.title);
+ if(!ntitle||ntitle==="明年事件標題"||ntitle==="事件標題")ntitle=L.age+"歲的際遇";
+ L.current={title:ntitle,story:stripDebris(nx.story),choices:choices.slice(0,4)};
+ if(!L.current.story)throw new Error("AI 沒有生成明年事件");
+ return "alive";
+}
+function aiTurn(action){
+ if(loading)return;
+ loading=true;errorMsg="";render();
+ var attempt=0;
+ function tryOnce(){
+   attempt++;
+   return callAI(lifePrompt(action)).then(function(text){
+     var d=parseAI(text);
+     var r=applyTurn(d,action);
+     loading=false;save();render();
+     if(r==="dead")aiEpitaph();
+   }).catch(function(e){
+     if(attempt<3)return tryOnce();
+     loading=false;
+     S.pendingAction=action;
+     errorMsg="AI 推演失敗（"+(e&&e.message?e.message:e)+"）。這款遊戲的每一年都由真 AI 即時推演，沒有本地代班劇情，所以連不上就先停在這一年。檢查網路或稍等限流過去，再按重試。";
+     save();render();
+   });
+ }
+ return tryOnce();
+}
+function chooseAction(text){
+ if(loading||!S.life||S.life.pendingChild)return;
+ aiTurn(text);
+}
+function customAction(){
+ var inp=document.getElementById("customInput");
+ var v=inp?inp.value.trim():"";
+ if(!v){errorMsg="先打字寫下你想做的事，或直接選上面的選項。";render();return;}
+ chooseAction(v);
+}
+function nameChild(){
+ var inp=document.getElementById("childName");
+ var v=inp?inp.value.trim():"";
+ if(!v){errorMsg="孩子的名字由你自己取，空白不能確認。";render();return;}
+ var L=S.life;L.children++;L.pendingChild=false;
+ L.people.push({rel:(L.children%2?"兒子":"女兒"),name:v.slice(0,12)});
+ L.timeline.push({age:L.age,title:"孩子出生",story:"孩子取名「"+v+"」，全家歡喜。",choice:"",deltas:{}});
+ errorMsg="";save();render();
+}
+function renameSelf(){
+ var inp=document.getElementById("renameInput");
+ var v=inp?inp.value.trim():"";
+ if(!v){errorMsg="新名字不能空白。";render();return;}
+ S.life.name=v.slice(0,16);errorMsg="";save();render();
+}
+function scoreLife(){
+ var L=S.life;
+ var statSum=STAT_DEFS.reduce(function(a,sd){return a+L.stats[sd[0]];},0);
+ var score=L.age*2+statSum+L.children*25+L.achievements.length*20+(L.spouse?30:0);
+ var grade=score>=900?"傳奇一生":score>=700?"波瀾壯闊":score>=520?"功成名就":
+           score>=380?"平凡幸福":score>=250?"浮浮沉沉":"命運多舛";
+ var merit=Math.max(18,Math.floor(score/12));
+ return {score:score,grade:grade,merit:merit};
+}
+function aiEpitaph(){
+ loading=true;errorMsg="";render();
+ var L=S.life,sc=scoreLife();
+ var hist=L.timeline.filter(function(h,i){return i%Math.max(1,Math.floor(L.timeline.length/10))===0;})
+   .map(function(h){return h.age+"歲《"+h.title+"》";}).join("；");
+ var prompt="「"+L.name+"」在"+L.era+"活了"+L.age+"歲，剛剛逝世。家庭"+L.family+"，一生經歷："+hist
+  +"。配偶："+(L.spouse||"無")+"，子女"+L.children+"人，成就："+(L.achievements.join("、")||"無")
+  +"。最終數值：財富"+L.stats.wealth+"、名望"+L.stats.fame+"、幸福"+L.stats.happy+"。"
+  +"請寫他的墓誌銘（1-2句，刻在墓碑上的話）和人生總結（120-200字，蓋棺論定，有溫度）。"
+  +"只輸出 JSON：{\"epitaph\":\"墓誌銘\",\"summary\":\"人生總結\"}";
+ var attempt=0;
+ function tryOnce(){
+   attempt++;
+   return callAI(prompt).then(function(text){
+     var d=parseAI(text);
+     finishLife(stripDebris(d.epitaph),stripDebris(d.summary),sc);
+   }).catch(function(e){
+     if(attempt<3)return tryOnce();
+     loading=false;
+     errorMsg="墓誌銘生成失敗（"+(e&&e.message?e.message:e)+"）。功德已先入帳，按重試補上墓誌銘。";
+     finishLife("","",sc,true);
+   });
+ }
+ return tryOnce();
+}
+function finishLife(epitaph,summary,sc,keepError){
+ var L=S.life;
+ if(!L.dead){
+   L.dead={epitaph:epitaph,summary:summary,score:sc.score,grade:sc.grade,merit:sc.merit};
+   S.meta.merit+=sc.merit;               /* 功德立刻入帳，跨世保留 */
+   S.meta.totalLives++;
+   S.meta.pastLives.push({name:L.name,era:L.era,age:L.age,grade:sc.grade,
+     summary:(summary||"").slice(0,120)});
+ }else{
+   if(epitaph)L.dead.epitaph=epitaph;
+   if(summary)L.dead.summary=summary;
+   var pl=S.meta.pastLives[S.meta.pastLives.length-1];
+   if(pl&&summary)pl.summary=summary.slice(0,120);
+ }
+ loading=false;if(!keepError)errorMsg="";
+ S.screen="dead";save();render();
+}
+function reincarnate(){
+ S.life=null;S.draw=null;startDraw();
+}
+function buyUpgrade(id){
+ var u=UPGRADES.filter(function(x){return x.id===id;})[0];if(!u)return;
+ var cost=upgradeCost(u);
+ if(S.meta.merit<cost){errorMsg="功德不夠，還差 "+(cost-S.meta.merit)+" 點。";render();return;}
+ S.meta.merit-=cost;
+ S.meta.upgrades[id]=(S.meta.upgrades[id]||0)+1;
+ errorMsg="";save();render();
+}
+function exportCode(){
+ var code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+ var el=document.getElementById("saveCode");
+ if(el){el.value=code;el.select();}
+}
+function importCode(){
+ var el=document.getElementById("saveCode");
+ try{
+   var obj=JSON.parse(decodeURIComponent(escape(atob(el.value.trim()))));
+   if(!obj||!obj.meta)throw new Error("格式不對");
+   S=obj;ensureShape();errorMsg="";save();render();
+ }catch(e){errorMsg="存檔碼讀不懂，請確認整段複製完整。";render();}
+}
+function hardReset(){
+ if(typeof confirm!=="undefined"&&!confirm("確定要刪掉全部存檔（包含功德和前世）重新開始？"))return;
+ S={meta:freshMeta(),screen:"home",life:null,draw:null};errorMsg="";save();render();
+}
+
+/* ================= 畫面 ================= */
+function statsHTML(deltas){
+ return "<div class=stats>"+STAT_DEFS.map(function(sd){
+   var v=S.life.stats[sd[0]],d=deltas?deltas[sd[0]]:0;
+   var dt=d?(" <span class='delta "+(d>0?"up":"down")+"'>"+(d>0?"+":"")+d+"</span>"):"";
+   return "<div class=stat>"+sd[1]+" <b>"+v+"</b>"+dt+
+     "<div class=bar><i style='width:"+v+"%'></i></div></div>";
+ }).join("")+"</div>";
+}
+function timelineHTML(){
+ var L=S.life;if(!L.timeline.length)return "";
+ var nodes=L.timeline.map(function(h,i){
+   var major=Math.abs(h.deltas&&h.deltas.fame||0)>=8||h.title.indexOf("出生")>=0;
+   return "<button class='tnode"+(major?" major":"")+"' onclick='selNode="+i+";render()'>"+
+     "<span class=dot>"+h.age+"</span><div class=tl>"+esc(h.title.slice(0,8))+"</div></button>";
+ }).join("");
+ var detail="";
+ if(selNode>=0&&L.timeline[selNode]){
+   var h=L.timeline[selNode];
+   detail="<div class=card><div class=etitle>"+h.age+"歲《"+esc(h.title)+"》</div>"+
+     "<div class=story>"+esc(h.story)+"</div>"+
+     (h.choice?"<div class=mut>你的選擇："+esc(h.choice)+"</div>":"")+"</div>";
+ }
+ return "<div class=card><h2>🛤️ 人生時間軸（左右滑，點節點看那一年）</h2>"+
+   "<div class=timeline>"+nodes+"</div>"+detail+"</div>";
+}
+function treeHTML(){
+ var L=S.life;
+ var parents=L.people.filter(function(p){return p.rel==="父親"||p.rel==="母親";});
+ var spouse=L.people.filter(function(p){return p.rel==="配偶";});
+ var kids=L.people.filter(function(p){return p.rel==="兒子"||p.rel==="女兒";});
+ var others=L.people.filter(function(p){
+   return ["父親","母親","配偶","兒子","女兒"].indexOf(p.rel)<0;});
+ function person(p,me){return "<div class='person"+(me?" me":"")+"'><div class=rel>"+esc(p.rel)+
+   "</div><div class=nm>"+esc(p.name)+"</div></div>";}
+ var html="<div class=card><h2>🌳 家族樹</h2><div class=tree>";
+ if(parents.length)html+="<div class=trow>"+parents.map(function(p){return person(p);}).join("")+"</div><div class=connector></div>";
+ html+="<div class=trow>"+person({rel:"主角 · "+L.age+"歲",name:L.name},true)+
+   spouse.map(function(p){return person(p);}).join("")+"</div>";
+ if(kids.length)html+="<div class=connector></div><div class=trow>"+
+   kids.map(function(p){return person(p);}).join("")+"</div>";
+ html+="</div>";
+ if(others.length)html+="<div class=mut>重要人物："+
+   others.map(function(p){return esc(p.rel)+" "+esc(p.name);}).join("、")+"</div>";
+ return html+"</div>";
+}
+function shopHTML(){
+ return "<div class=card><h2>🪷 功德商店（轉世加成）</h2>"+
+  "<div class=merit>功德 "+S.meta.merit+" 點</div>"+
+  "<div class=mut>功德怎麼拿：每一世逝世結算立刻入帳，活得久、成就多、子嗣多，功德就多。跨世保留，不會消失。</div>"+
+  UPGRADES.map(function(u){
+    var lv=S.meta.upgrades[u.id]||0,cost=upgradeCost(u);
+    return "<div class=shopitem><div class=grow><b>"+u.name+"</b> Lv."+lv+"<br>"+u.desc+
+      "</div><button class=small "+(S.meta.merit<cost?"disabled":"")+
+      " onclick='buyUpgrade(\""+u.id+"\")'>"+cost+" 功德</button></div>";
+  }).join("")+"</div>";
+}
+function saveHTML(){
+ return "<div class=card><h2>💾 存檔</h2><div class=mut>自動存檔在本機瀏覽器。換裝置就複製存檔碼貼過去。</div>"+
+  "<textarea id=saveCode rows=3 placeholder='存檔碼會出現在這裡，也可以貼上存檔碼匯入'></textarea>"+
+  "<div class=row style='margin-top:9px'><button class=ghost onclick='exportCode()'>產生存檔碼</button>"+
+  "<button class=ghost onclick='importCode()'>匯入存檔碼</button></div>"+
+  "<button class='ghost' style='margin-top:9px' onclick='hardReset()'>刪除全部存檔重來</button></div>";
+}
+function render(){
+ var app=document.getElementById("app");if(!app)return;
+ ensureShape();
+ var html="<h1>🌀 投胎推演</h1><div class=sub>AI 推演你的一生：投胎抽籤、每年做選擇、<br>選擇滾雪球，死後寫墓誌銘，帶記憶轉世。</div>";
+ if(errorMsg)html+="<div class=err>"+esc(errorMsg)+
+   (S.pendingAction&&!loading?"<button style='margin-top:10px' onclick='var a=S.pendingAction;S.pendingAction=null;aiTurn(a)'>重試這一年</button>":"")+"</div>";
+ if(loading){
+   html+="<div class=card loading><span class=wheel>☸️</span><br>AI 正在推演這一年……<br>"+
+     "<span class=mut>真 AI 即時生成，通常等 10～40 秒，模型會輪換</span></div>";
+   app.innerHTML=html;return;
+ }
+ if(S.screen==="home"||(!S.life&&!S.draw)){
+   html+="<div class=card drawbox><div class=big>🎲 這一世，投胎到哪裡？</div>"+
+     "<div class=mut>朝代、家庭、出生地、天賦全抽籤。<br>名字由你自己取，命運由你的選擇推演。</div>"+
+     "<div class=mut id=dreamPoolInfo>"+esc(dreamPoolText())+"</div>"+
+     "<button style='margin-top:14px' onclick='startDraw()'>開始投胎抽籤</button></div>";
+   if(S.meta.pastLives.length){
+     html+="<div class=card><h2>📜 前世錄（已活 "+S.meta.totalLives+" 世）</h2>"+
+       S.meta.pastLives.slice().reverse().map(function(p){
+         return "<div class=mut>"+esc(p.era)+" · 「"+esc(p.name)+"」活到 "+p.age+" 歲 · "+esc(p.grade)+"</div>";
+       }).join("")+"</div>";
+   }
+   html+=shopHTML()+saveHTML();
+ }
+ else if(S.screen==="draw"&&S.draw){
+   var d=S.draw;
+   html+="<div class=card drawbox><div class=slot id=slotEra>"+d.eraEmoji+" "+esc(d.era)+"</div>"+
+     "<div class=big>"+esc(d.family)+"</div>"+
+     "<div class=mut>"+esc(d.familyDesc)+"<br>出生地："+esc(d.place)+"</div>"+
+     "<div class=talents>"+
+     [["🧠 智慧天賦",d.talents.wisdom],["💪 武力天賦",d.talents.might],
+      ["🌸 魅力天賦",d.talents.charm],["🍀 運氣天賦",d.talents.luck]].map(function(t){
+        return "<div class=talent>"+t[0]+"<br><b>"+t[1]+"</b></div>";}).join("")+
+     "</div>"+
+     "<button class=ghost style='margin-top:14px' "+(S.redrawsLeft<=0?"disabled":"")+
+     " onclick='redraw()'>🎲 重抽命運（剩 "+S.redrawsLeft+" 次）</button></div>";
+   html+="<div class=card><h2>✍️ 幫這一世的自己取名字</h2>"+
+     "<input id=nameInput placeholder='自己填名字，空白不能開始' maxlength=16>"+
+     "<button style='margin-top:11px' onclick='beginLife()'>出生！開始這一生</button>"+
+     "<div class=odds>家庭抽籤機率："+FAMILIES.map(function(f,i){
+        var ws=familyWeights(),tot=ws.reduce(function(a,b){return a+b;},0);
+        return f.name+" "+Math.round(ws[i]/tot*100)+"%";}).join("、")+"</div></div>";
+   html+=shopHTML();
+ }
+ else if(S.screen==="play"&&S.life){
+   var L=S.life;
+   html+="<div class=card><div class=etitle>"+L.eraEmoji+" "+esc(L.era)+" · "+esc(L.place)+
+     " · "+esc(L.family)+"</div>"+
+     "<div class=big style='font-size:26px'>"+esc(L.name)+" · "+L.age+" 歲（"+stageOf(L.age)+"）</div>"+
+     "<div class=mut>第 "+L.lifeNo+" 世"+(L.pastLife?" · 帶著前世「"+esc(L.pastLife.name)+"」的記憶":"")+
+     " · 子女 "+L.children+" 人"+(L.spouse?" · 配偶 "+esc(L.spouse):"")+"</div>"+
+     statsHTML(L.lastResult?L.lastResult.deltas:null)+
+     (L.achievements.length?"<div style='margin-top:9px'>"+L.achievements.map(function(a){
+        return "<span class=badge>🏅 "+esc(a)+"</span>";}).join("")+"</div>":"")+
+     "</div>";
+   if(L.dream){
+     html+="<div class=dreamcard><div class=mut>🌙 某位前世之人託夢給你（"+esc(DREAM_TYPES[L.dream.type]||"託夢")+"）</div>"+
+       "<div class=dreamtext>「"+esc(L.dream.content)+"」</div>"+
+       "<div class=mut>—— "+(L.dream.sign?esc((L.dream.era?L.dream.era+" · ":"")+L.dream.sign):"匿名")+
+       " · ❤️ "+(L.dream.likes||0)+"</div>"+
+       "<button class='ghost small' style='margin-top:9px' "+(L.dream.liked?"disabled":"")+
+       " onclick='likeDream()'>"+(L.dream.liked?"已按讚 ❤️":"給這則夢按讚 ❤️")+"</button></div>";
+   }else if(L.dreamChecked&&dreamPoolSize===0){
+     html+="<div class=dreamcard><div class=mut>🌙 夢池還空著，你留下的會是第一則。"+
+       "這一世逝世時，可以留一句託夢給下一個投胎的人。</div></div>";
+   }
+   if(L.lastResult){
+     html+="<div class=card><div class=etitle>📖 "+esc(L.lastResult.title)+"</div>"+
+       "<div class=story>"+esc(L.lastResult.story)+"</div></div>";
+   }
+   if(L.pendingChild){
+     html+="<div class=card><h2>👶 孩子出生了！</h2><div class=mut>名字由你自己取。</div>"+
+       "<input id=childName placeholder='幫孩子取名字' maxlength=12>"+
+       "<button style='margin-top:11px' onclick='nameChild()'>就叫這個名字</button></div>";
+   }else if(L.current){
+     html+="<div class=card><div class=etitle>🔮 "+L.age+"歲《"+esc(L.current.title)+"》</div>"+
+       "<div class=story>"+esc(L.current.story)+"</div>"+
+       L.current.choices.map(function(c){
+         return "<button class=choice onclick='chooseAction(this.textContent)'>"+esc(c)+"</button>";
+       }).join("")+
+       "<input id=customInput placeholder='或自己打字：我想做別的事……' maxlength=80>"+
+       "<button style='margin-top:10px' onclick='customAction()'>照我寫的做</button></div>";
+   }
+   html+=timelineHTML()+treeHTML();
+   html+="<div class=card><h2>✏️ 改名</h2><div class=row>"+
+     "<input id=renameInput placeholder='新名字' maxlength=16>"+
+     "<button class=ghost onclick='renameSelf()'>改名</button></div></div>"+saveHTML();
+ }
+ else if(S.screen==="dead"&&S.life){
+   var L2=S.life,dead=L2.dead||{};
+   html+="<div class=card><div class=big style='text-align:center'>🪦 "+esc(L2.name)+"</div>"+
+     "<div class=mut style='text-align:center'>"+esc(L2.era)+" · "+esc(L2.family)+" · 享年 "+L2.age+" 歲</div>"+
+     (dead.epitaph?"<div class=epitaph>「"+esc(dead.epitaph)+"」</div>":"")+
+     (dead.summary?"<div class=story>"+esc(dead.summary)+"</div>":"")+
+     "<div class=merit>人生評分 "+(dead.score||0)+" · "+esc(dead.grade||"")+"</div>"+
+     "<div class=merit style='font-size:22px'>功德 +"+(dead.merit||0)+" 已入帳（現有 "+S.meta.merit+"）</div>"+
+     (L2.achievements.length?"<div style='text-align:center'>"+L2.achievements.map(function(a){
+        return "<span class=badge>🏅 "+esc(a)+"</span>";}).join("")+"</div>":"")+
+     "</div>";
+   html+=timelineHTML()+treeHTML();
+   if(L2.dreamSent){
+     html+="<div class=dreamcard><div class=dreamtext>🌙 你的託夢已送進夢池，"+
+       "會在某個陌生人出生時落到他身上。</div>"+
+       "<div class=mut id=dreamPoolInfo>"+esc(dreamPoolText())+"</div></div>";
+   }else{
+     var draft=S.dreamDraft||{type:"bless",text:"",sign:true};
+     html+="<div class=dreamcard><h2>🌙 留一句託夢給下一個投胎的人</h2>"+
+       "<div class=mut>選類型、自己打字（最多60字），它會隨機落到某個真人玩家的新一世，"+
+       "AI 會在他的故事裡呼應。不想留就跳過，直接轉世。</div>"+
+       "<div class=dreamtype>"+Object.keys(DREAM_TYPES).map(function(t){
+         return "<button class='"+(draft.type===t?"on":"")+"' onclick='pickDreamType(\""+t+"\")'>"+
+           DREAM_TYPES[t]+"</button>";}).join("")+"</div>"+
+       "<textarea id=dreamText rows=2 maxlength=60 placeholder='例如：不要相信姓王的人……' "+
+       "oninput='S.dreamDraft=S.dreamDraft||{type:\""+draft.type+"\",text:\"\",sign:"+(draft.sign?"true":"false")+"};"+
+       "S.dreamDraft.text=this.value;document.getElementById(\"dreamCount\").textContent=this.value.length+\"/60\"'>"+
+       esc(draft.text)+"</textarea>"+
+       "<div class=mut><span id=dreamCount>"+draft.text.length+"/60</span> · "+
+       (draft.sign?"署名："+esc(L2.era+" · "+L2.name):"匿名送出")+"</div>"+
+       "<div class=row style='margin-top:10px'>"+
+       "<button class=ghost onclick='toggleDreamSign()'>"+(draft.sign?"改成匿名":"改成署名")+"</button>"+
+       "<button onclick='submitDream()'>🌙 送出託夢</button></div>"+
+       "<div class=mut id=dreamPoolInfo>"+esc(dreamPoolText())+"</div></div>";
+   }
+   html+=shopHTML();
+   html+="<button onclick='reincarnate()'>🌀 帶著記憶轉世投胎</button>"+saveHTML();
+ }
+ html+="<div class=foot>每一年事件、後果、人物、墓誌銘都由真 AI（jarvisclaw auto/free 免費接口）即時推演，"+
+   "模型會輪換、偶爾限流等待；數值與死亡由遊戲引擎夾限判定。AI 失敗會重試，沒有本地代班劇情。"+
+   "託夢是聯機調味：夢池只存玩家真的留下的話，空池就誠實顯示空著，沒有假夢。</div>";
+ app.innerHTML=html;
+}
+load();ensureShape();
+if(S.life&&S.life.alive&&S.screen==="play"&&!S.life.current&&!loading){
+  /* 上次生成中途關頁：不要卡死，讓玩家重試這一年 */
+  S.pendingAction=S.pendingAction||"繼續這一年的人生";
+  errorMsg="上次推演到一半中斷了，按重試繼續這一年。";
+}
+render();
+refreshPoolSize();
+</script>
+</body>
+</html>
