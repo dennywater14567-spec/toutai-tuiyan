@@ -293,7 +293,39 @@ function submitDream(){
  });
 }
 /* ================= 真 AI 推演（jarvisclaw auto/free，失敗重試、無本地代班） ================= */
-function callAI(prompt){
+var RETRY_DELAYS=[5,15,30]; /* 秒：失敗後退避間隔，限流時不要連續撞牆 */
+var retryWait=null; /* {left,attempt,reason,timer,resolve} 倒數中狀態 */
+function aiError(kind,msg){var e=new Error(msg);e.kind=kind;return e;}
+function describeAIError(e){
+ if(e&&e.kind==="rate")return "免費 AI 接口限流了（每小時有次數上限，你這一小時推演很多年就會撞到）。等幾分鐘會自己恢復，或換網路（Wi-Fi 切行動數據、或反過來）換一個 IP 就能立刻繼續。";
+ if(e&&e.kind==="network")return "手機網路連不上 AI 接口（可能是網路瞬斷，或接口暫時擋了你這個 IP）。檢查網路，或換 Wi-Fi／行動數據再試。";
+ if(e&&e.kind==="timeout")return "AI 接口等太久沒回應。換個網路或稍等一下再試。";
+ if(e&&e.kind==="parse")return "AI 回傳的內容格式不完整，重新推演這一年。";
+ return "AI 接口回應異常（"+(e&&e.message?e.message:e)+"），稍等一下再試。";
+}
+function skipRetryWait(){
+ if(!retryWait)return;
+ clearInterval(retryWait.timer);
+ var r=retryWait.resolve;retryWait=null;r();
+}
+function waitRetry(seconds,attempt,reason){
+ if(seconds<=0)return Promise.resolve();
+ return new Promise(function(resolve){
+   retryWait={left:seconds,attempt:attempt,reason:reason,resolve:resolve,timer:null};
+   render();
+   retryWait.timer=setInterval(function(){
+     if(!retryWait)return;
+     retryWait.left--;
+     if(retryWait.left<=0){skipRetryWait();return;}
+     var el=document.getElementById("retryStatus");
+     if(el)el.textContent=retryText();
+   },1000);
+ });
+}
+function retryText(){
+ return "AI 連不上："+retryWait.reason+"\n"+retryWait.left+" 秒後自動重試（第 "+retryWait.attempt+" 次，共 4 次）。進度停在這一年，不會丟。";
+}
+function callAIOnce(prompt){
  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
  var timer=ctrl?setTimeout(function(){ctrl.abort();},75000):null;
  return fetch("https://api.jarvisclaw.ai/v1/chat/completions",{
@@ -304,13 +336,34 @@ function callAI(prompt){
              {role:"user",content:prompt}]})
  }).then(function(r){
   if(timer)clearTimeout(timer);
-  if(!r.ok)throw new Error("AI 接口回應 "+r.status+(r.status===429?"（免費額度限流，稍等再試）":""));
+  if(r.status===429)throw aiError("rate","429 限流");
+  if(!r.ok)throw aiError("http","AI 接口回應 "+r.status);
   return r.json();
  }).then(function(j){
   var t=j&&j.choices&&j.choices[0]&&j.choices[0].message?j.choices[0].message.content:"";
-  if(!t)throw new Error("AI 沒有回傳內容");
+  if(!t)throw aiError("parse","AI 沒有回傳內容");
   return t;
+ }).catch(function(e){
+  if(timer)clearTimeout(timer);
+  if(e&&e.kind)throw e;
+  if(e&&e.name==="AbortError")throw aiError("timeout","逾時");
+  throw aiError("network",e&&e.message?e.message:"連不上");
  });
+}
+/* 失敗退避重試：5秒→15秒→30秒，共4次；parseFn 驗證格式，格式壞也算失敗重試 */
+function callAI(prompt,parseFn){
+ var attempt=0;
+ function tryOnce(){
+   attempt++;
+   return callAIOnce(prompt).then(function(text){
+     if(parseFn){try{return parseFn(text);}catch(e){throw aiError("parse",e.message);}}
+     return text;
+   }).catch(function(e){
+     if(attempt>RETRY_DELAYS.length)throw e;
+     return waitRetry(RETRY_DELAYS[attempt-1],attempt+1,describeAIError(e)).then(tryOnce);
+   });
+ }
+ return tryOnce();
 }
 function stripDebris(s){
  s=String(s||"");
@@ -436,23 +489,16 @@ function applyTurn(d,action){
 function aiTurn(action){
  if(loading)return;
  loading=true;errorMsg="";render();
- var attempt=0;
- function tryOnce(){
-   attempt++;
-   return callAI(lifePrompt(action)).then(function(text){
-     var d=parseAI(text);
-     var r=applyTurn(d,action);
-     loading=false;save();render();
-     if(r==="dead")aiEpitaph();
-   }).catch(function(e){
-     if(attempt<3)return tryOnce();
-     loading=false;
-     S.pendingAction=action;
-     errorMsg="AI 推演失敗（"+(e&&e.message?e.message:e)+"）。這款遊戲的每一年都由真 AI 即時推演，沒有本地代班劇情，所以連不上就先停在這一年。檢查網路或稍等限流過去，再按重試。";
-     save();render();
-   });
- }
- return tryOnce();
+ return callAI(lifePrompt(action),parseAI).then(function(d){
+   var r=applyTurn(d,action);
+   loading=false;save();render();
+   if(r==="dead")aiEpitaph();
+ }).catch(function(e){
+   loading=false;
+   S.pendingAction=action;
+   errorMsg="AI 推演失敗："+describeAIError(e)+"這款遊戲的每一年都由真 AI 即時推演，沒有本地代班劇情，所以先停在這一年，進度已存檔、不會跳年。處理好後按重試，接續同一年。";
+   save();render();
+ });
 }
 function chooseAction(text){
  if(loading||!S.life||S.life.pendingChild)return;
@@ -498,20 +544,13 @@ function aiEpitaph(){
   +"。最終數值：財富"+L.stats.wealth+"、名望"+L.stats.fame+"、幸福"+L.stats.happy+"。"
   +"請寫他的墓誌銘（1-2句，刻在墓碑上的話）和人生總結（120-200字，蓋棺論定，有溫度）。"
   +"只輸出 JSON：{\"epitaph\":\"墓誌銘\",\"summary\":\"人生總結\"}";
- var attempt=0;
- function tryOnce(){
-   attempt++;
-   return callAI(prompt).then(function(text){
-     var d=parseAI(text);
-     finishLife(stripDebris(d.epitaph),stripDebris(d.summary),sc);
-   }).catch(function(e){
-     if(attempt<3)return tryOnce();
-     loading=false;
-     errorMsg="墓誌銘生成失敗（"+(e&&e.message?e.message:e)+"）。功德已先入帳，按重試補上墓誌銘。";
-     finishLife("","",sc,true);
-   });
- }
- return tryOnce();
+ return callAI(prompt,parseAI).then(function(d){
+   finishLife(stripDebris(d.epitaph),stripDebris(d.summary),sc);
+ }).catch(function(e){
+   loading=false;
+   errorMsg="墓誌銘生成失敗："+describeAIError(e)+"功德已先入帳，按重試補上墓誌銘。";
+   finishLife("","",sc,true);
+ });
 }
 function finishLife(epitaph,summary,sc,keepError){
  var L=S.life;
@@ -630,8 +669,13 @@ function render(){
  if(errorMsg)html+="<div class=err>"+esc(errorMsg)+
    (S.pendingAction&&!loading?"<button style='margin-top:10px' onclick='var a=S.pendingAction;S.pendingAction=null;aiTurn(a)'>重試這一年</button>":"")+"</div>";
  if(loading){
-   html+="<div class=card loading><span class=wheel>☸️</span><br>AI 正在推演這一年……<br>"+
-     "<span class=mut>真 AI 即時生成，通常等 10～40 秒，模型會輪換</span></div>";
+   if(retryWait){
+     html+="<div class=err><div id=retryStatus style='white-space:pre-line'>"+esc(retryText())+"</div>"+
+       "<button style='margin-top:10px' onclick='skipRetryWait()'>不等了，立刻重試</button></div>";
+   }else{
+     html+="<div class=card loading><span class=wheel>☸️</span><br>AI 正在推演這一年……<br>"+
+       "<span class=mut>真 AI 即時生成，通常等 10～40 秒，模型會輪換</span></div>";
+   }
    app.innerHTML=html;return;
  }
  if(S.screen==="home"||(!S.life&&!S.draw)){
